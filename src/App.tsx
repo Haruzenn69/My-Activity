@@ -170,7 +170,7 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    document.title = `${t(`nav.${route}`)} - MyActivity`;
+    document.title = `${t(`nav.${route}`)} - My Activity`;
   }, [route, t]);
 
   useEffect(() => {
@@ -200,7 +200,7 @@ export function App() {
       <main className="boot-stage">
         <div className="boot-card">
           <BrandMark size={60} />
-          <h1>MyActivity</h1>
+          <h1>My Activity</h1>
           {statusPoll.error ? (
             <ErrorState
               title={t('error.title')}
@@ -228,7 +228,7 @@ export function App() {
       </button>
 
       <aside className="side-rail" aria-label={t('nav.label')}>
-        <a className="rail-brand" href="#/today" aria-label="MyActivity">
+        <a className="rail-brand" href="#/today" aria-label="My Activity">
           <BrandMark size={48} />
         </a>
         <nav className="rail-nav">
@@ -238,9 +238,9 @@ export function App() {
 
       <div className="shell-body">
         <header className="top-bar">
-          <a className="top-brand" href="#/today" aria-label="MyActivity">
+          <a className="top-brand" href="#/today" aria-label="My Activity">
             <BrandMark size={34} />
-            <span>MyActivity</span>
+            <span>My Activity</span>
           </a>
           <StatusPill status={status} offline={offline} t={t} />
         </header>

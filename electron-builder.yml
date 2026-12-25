@@ -1,6 +1,6 @@
 appId: com.myactivity.app
-productName: MyActivity
-copyright: Copyright (c) 2026 MyActivity
+productName: My Activity
+copyright: Copyright (c) 2026 My Activity
 directories:
   output: release
   buildResources: build
@@ -18,7 +18,7 @@ win:
       arch:
         - x64
   icon: build/icon.ico
-  artifactName: MyActivity-Setup-${version}.${ext}
+  artifactName: My Activity-Setup-${version}.${ext}
 nsis:
   oneClick: false
   perMachine: false
@@ -26,7 +26,7 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: MyActivity
-  uninstallDisplayName: MyActivity
+  shortcutName: My Activity
+  uninstallDisplayName: My Activity
   deleteAppDataOnUninstall: false
   runAfterFinish: true

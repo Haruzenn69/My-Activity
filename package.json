@@ -1,11 +1,11 @@
 {
   "name": "myactivity",
-  "productName": "MyActivity",
-  "version": "1.0.0",
+  "productName": "My Activity",
+  "version": "1.0.1",
   "description": "Pencatat waktu layar lokal untuk Windows dengan dasbor di peramban.",
   "private": true,
   "main": "dist/electron/main.cjs",
-  "author": "MyActivity",
+  "author": "My Activity",
   "license": "MIT",
   "scripts": {
     "dev:renderer": "vite",

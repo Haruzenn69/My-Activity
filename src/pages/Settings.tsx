@@ -317,7 +317,7 @@ export function SettingsPage({
           <div className="about-app">
             <BrandMark size={60} />
             <div>
-              <p className="about-app__name">MyActivity</p>
+              <p className="about-app__name">My Activity</p>
               <p className="about-app__version">
                 {t('settings.version', { version: status.version })}
               </p>

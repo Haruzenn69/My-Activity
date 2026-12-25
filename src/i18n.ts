@@ -24,14 +24,14 @@ const id = {
   'common.dismiss': 'Tutup pemberitahuan',
 
   'offline.banner':
-    'Tidak dapat menghubungi MyActivity. Pastikan aplikasi masih berjalan.',
+    'Tidak dapat menghubungi My Activity. Pastikan aplikasi masih berjalan.',
   'offline.stale':
     'Data mungkin tidak terbaru karena koneksi ke aplikasi terputus.',
   'error.title': 'Gagal memuat data',
   'error.body':
-    'Server lokal tidak menjawab. Pastikan MyActivity masih berjalan, lalu coba lagi.',
+    'Server lokal tidak menjawab. Pastikan My Activity masih berjalan, lalu coba lagi.',
 
-  'err.network': 'Tidak dapat terhubung ke MyActivity.',
+  'err.network': 'Tidak dapat terhubung ke My Activity.',
   'err.generic': 'Terjadi kesalahan. Coba lagi.',
   'err.invalid_value': 'Nilai tidak valid.',
   'err.invalid_limit': 'Batas harus antara 1 menit dan 24 jam.',
@@ -57,14 +57,14 @@ const id = {
   'today.resumed': 'Pencatatan dilanjutkan.',
   'today.empty': 'Belum ada aktivitas tercatat hari ini.',
   'today.emptyHint':
-    'Buka aplikasi apa pun dan MyActivity akan mulai menghitung waktunya.',
+    'Buka aplikasi apa pun dan My Activity akan mulai menghitung waktunya.',
   'today.loading': 'Memuat data hari ini...',
   'today.currentLabel': 'Sedang di depan',
   'today.currentSince': 'Sejak {time}',
   'today.noCurrent':
     'Tidak ada aplikasi di latar depan yang tercatat saat ini.',
   'today.offlineHint':
-    'Status terbaru tidak diketahui sampai koneksi ke MyActivity kembali.',
+    'Status terbaru tidak diketahui sampai koneksi ke My Activity kembali.',
   'today.pausedHint':
     'Pencatatan dijeda. Aktivitas tidak akan dicatat sampai dilanjutkan.',
   'today.resume': 'Lanjutkan pencatatan',
@@ -92,7 +92,7 @@ const id = {
   'history.peakNone': 'Belum ada data',
   'history.loading': 'Memuat riwayat...',
   'history.emptyTitle': 'Belum ada riwayat pemakaian',
-  'history.emptyBody': 'Setelah MyActivity mencatat waktu layar, grafik 30 hari akan muncul di sini.',
+  'history.emptyBody': 'Setelah My Activity mencatat waktu layar, grafik 30 hari akan muncul di sini.',
   'history.chartTitle': 'Pemakaian harian',
   'history.chartHint': 'Pilih batang untuk melihat rincian hari itu.',
   'history.chartAria': 'Grafik batang pemakaian 30 hari terakhir',
@@ -117,7 +117,7 @@ const id = {
   'limits.subtitle':
     'Dapatkan notifikasi saat pemakaian aplikasi mencapai batas harian.',
   'limits.info':
-    'MyActivity hanya mengirim notifikasi. Aplikasi tidak diblokir atau ditutup paksa saat batas tercapai.',
+    'My Activity hanya mengirim notifikasi. Aplikasi tidak diblokir atau ditutup paksa saat batas tercapai.',
   'limits.add': 'Tambah batas',
   'limits.loading': 'Memuat batas...',
   'limits.emptyTitle': 'Belum ada batas waktu layar',
@@ -125,7 +125,7 @@ const id = {
     'Tetapkan batas harian untuk aplikasi yang sering dipakai. Kamu akan mendapat notifikasi saat pemakaian mencapai batas.',
   'limits.chooseApp': 'Pilih aplikasi...',
   'limits.emptyNoApps':
-    'Batas bisa ditambahkan setelah MyActivity mencatat pemakaian aplikasi. Buka aplikasi yang ingin dibatasi, lalu kembali ke halaman ini.',
+    'Batas bisa ditambahkan setelah My Activity mencatat pemakaian aplikasi. Buka aplikasi yang ingin dibatasi, lalu kembali ke halaman ini.',
   'limits.allLimited':
     'Semua aplikasi yang tercatat sudah memiliki batas. Buka aplikasi lain agar bisa ditambahkan.',
   'limits.todayUsage': 'Hari ini {used} dari {limit}',
@@ -190,13 +190,13 @@ const id = {
   'settings.folderOpening': 'Membuka folder...',
   'settings.folderOpened': 'Folder data dibuka di File Explorer.',
   'settings.folderHint':
-    'Basis data dan berkas MyActivity disimpan di folder ini.',
+    'Basis data dan berkas My Activity disimpan di folder ini.',
   'settings.sectionStartup': 'Mulai otomatis',
   'settings.autostartLabel': 'Mulai saat masuk Windows',
   'settings.autostartHintOn':
-    'MyActivity berjalan di latar belakang saat kamu masuk. Dasbor tidak terbuka otomatis.',
+    'My Activity berjalan di latar belakang saat kamu masuk. Dasbor tidak terbuka otomatis.',
   'settings.autostartHintOff':
-    'MyActivity tidak berjalan otomatis saat kamu masuk.',
+    'My Activity tidak berjalan otomatis saat kamu masuk.',
   'settings.autostartHintDev': 'Hanya tersedia di versi terpasang.',
   'settings.sectionAbout': 'Tentang',
   'settings.aboutBody':
@@ -230,14 +230,14 @@ const en: Record<MessageKey, string> = {
   'common.dismiss': 'Dismiss notification',
 
   'offline.banner':
-    'Cannot reach MyActivity. Make sure the app is still running.',
+    'Cannot reach My Activity. Make sure the app is still running.',
   'offline.stale':
     'Data may be out of date because the connection to the app was lost.',
   'error.title': 'Could not load data',
   'error.body':
-    'The local server did not respond. Make sure MyActivity is still running, then try again.',
+    'The local server did not respond. Make sure My Activity is still running, then try again.',
 
-  'err.network': 'Cannot connect to MyActivity.',
+  'err.network': 'Cannot connect to My Activity.',
   'err.generic': 'Something went wrong. Try again.',
   'err.invalid_value': 'Invalid value.',
   'err.invalid_limit': 'Limits must be between 1 minute and 24 hours.',
@@ -262,13 +262,13 @@ const en: Record<MessageKey, string> = {
   'today.dayDialAria': 'Screen time is {percent} percent of 24 hours, total {duration}.',
   'today.resumed': 'Recording resumed.',
   'today.empty': 'No activity recorded yet today.',
-  'today.emptyHint': 'Open any app and MyActivity will start counting its time.',
+  'today.emptyHint': 'Open any app and My Activity will start counting its time.',
   'today.loading': "Loading today's data...",
   'today.currentLabel': 'In the foreground',
   'today.currentSince': 'Since {time}',
   'today.noCurrent': 'No foreground app is being recorded right now.',
   'today.offlineHint':
-    'The latest status is unknown until the connection to MyActivity returns.',
+    'The latest status is unknown until the connection to My Activity returns.',
   'today.pausedHint':
     'Recording is paused. Activity will not be counted until you resume.',
   'today.resume': 'Resume recording',
@@ -296,7 +296,7 @@ const en: Record<MessageKey, string> = {
   'history.peakNone': 'No data yet',
   'history.loading': 'Loading history...',
   'history.emptyTitle': 'No usage history yet',
-  'history.emptyBody': 'Once MyActivity records screen time, a 30-day chart will appear here.',
+  'history.emptyBody': 'Once My Activity records screen time, a 30-day chart will appear here.',
   'history.chartTitle': 'Daily usage',
   'history.chartHint': "Select a bar to see that day's details.",
   'history.chartAria': 'Bar chart of usage over the last 30 days',
@@ -321,7 +321,7 @@ const en: Record<MessageKey, string> = {
   'limits.subtitle':
     "Get a notification when an app's usage reaches its daily limit.",
   'limits.info':
-    'MyActivity only sends a notification. Apps are not blocked or force-closed when a limit is reached.',
+    'My Activity only sends a notification. Apps are not blocked or force-closed when a limit is reached.',
   'limits.add': 'Add limit',
   'limits.loading': 'Loading limits...',
   'limits.emptyTitle': 'No screen time limits yet',
@@ -329,7 +329,7 @@ const en: Record<MessageKey, string> = {
     'Set a daily limit for apps you use often. You will get a notification when usage reaches the limit.',
   'limits.chooseApp': 'Choose an app...',
   'limits.emptyNoApps':
-    'Limits can be added after MyActivity has recorded app usage. Open the app you want to limit, then come back to this page.',
+    'Limits can be added after My Activity has recorded app usage. Open the app you want to limit, then come back to this page.',
   'limits.allLimited':
     'All tracked apps already have a limit. Open another app so it can be added.',
   'limits.todayUsage': 'Today {used} of {limit}',
@@ -393,13 +393,13 @@ const en: Record<MessageKey, string> = {
   'settings.folderOpening': 'Opening folder...',
   'settings.folderOpened': 'Data folder opened in File Explorer.',
   'settings.folderHint':
-    'The MyActivity database and files are stored in this folder.',
+    'The My Activity database and files are stored in this folder.',
   'settings.sectionStartup': 'Startup',
   'settings.autostartLabel': 'Start when I sign in to Windows',
   'settings.autostartHintOn':
-    'MyActivity starts in the background when you sign in. The dashboard does not open automatically.',
+    'My Activity starts in the background when you sign in. The dashboard does not open automatically.',
   'settings.autostartHintOff':
-    'MyActivity will not start automatically when you sign in.',
+    'My Activity will not start automatically when you sign in.',
   'settings.autostartHintDev': 'Only available in the installed build.',
   'settings.sectionAbout': 'About',
   'settings.aboutBody':

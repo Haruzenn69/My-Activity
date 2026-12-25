@@ -19,7 +19,7 @@ Semua data disimpan di komputer sendiri. Tidak ada akun, cloud, telemetri, atau 
 
 ## Instalasi
 
-1. Jalankan `release\My Activity-Setup-1.0.0.exe`.
+1. Jalankan `release\My Activity-Setup-1.0.1.exe`.
 2. Pilih folder instalasi bila perlu, lalu ikuti langkah pemasang.
 3. Setelah selesai, My Activity terbuka di peramban pada alamat lokal `http://127.0.0.1:47820`.
 
@@ -49,14 +49,27 @@ npm run dist        # build lalu buat pemasang NSIS di folder release
 
 Hasil `npm run dist`:
 
-- `release\My Activity-Setup-1.0.0.exe` (pemasang)
+- `release\My Activity-Setup-1.0.1.exe` (pemasang)
 - `release\win-unpacked\My Activity.exe` (versi tanpa pemasang)
-- `release\latest.yml` dan `release\My Activity-Setup-1.0.0.exe.blockmap`
+- `release\latest.yml` dan `release\My Activity-Setup-1.0.1.exe.blockmap`
+
+## Rilis otomatis
+
+Setiap kali tag `v*` di-push, GitHub Actions membangun pemasang di runner Windows lalu mengunggahnya ke GitHub Release untuk tag itu. Lihat `.github/workflows/release.yml`.
+
+```powershell
+npm version 1.0.1 --no-git-tag-version   # samakan versi di package.json
+git commit -am "Rilis 1.0.1"
+git tag v1.0.1
+git push origin main --tags
+```
+
+Versi di `package.json` harus sama dengan nama tag, jika tidak job berhenti sebelum build. Pemasang tetap tidak ditandatangani.
 
 ## Data dan privasi
 
 - Folder data: `%APPDATA%\My Activity`
-- Basis data: `%APPDATA%\My Activity\My Activity.db` (SQLite dengan mode WAL)
+- Basis data: `%APPDATA%\My Activity\myactivity.db` (SQLite dengan mode WAL)
 - Server dasbor hanya mendengarkan di `127.0.0.1:47820` dan memeriksa header Host serta Origin untuk permintaan yang mengubah data.
 - My Activity hanya mencatat aplikasi yang sedang aktif, bukan isi layar, ketikan, atau riwayat peramban.
 - Masa simpan bawaan adalah 90 hari. Data yang lebih lama dari batas masa simpan dihapus otomatis setiap jam.

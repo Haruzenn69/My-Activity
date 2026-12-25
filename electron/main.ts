@@ -24,13 +24,13 @@ const TRAY_TEXT: Record<
     dashboard: 'Buka Dasbor',
     pause: 'Jeda Pelacakan',
     resume: 'Lanjutkan Pelacakan',
-    quit: 'Keluar dari MyActivity',
+    quit: 'Keluar dari My Activity',
   },
   en: {
     dashboard: 'Open Dashboard',
     pause: 'Pause Tracking',
     resume: 'Resume Tracking',
-    quit: 'Quit MyActivity',
+    quit: 'Quit My Activity',
   },
 };
 
@@ -46,6 +46,18 @@ let cleaningUp = false;
 function openDashboard(): void {
   if (!dashboardUrl) return;
   shell.openExternal(dashboardUrl).catch((error) => console.error('[dashboard]', error));
+}
+
+// Older builds used "MyActivity" as the userData folder name.
+function migrateLegacyDataDir(dataDir: string): void {
+  if (fs.existsSync(dataDir)) return;
+  const legacyDir = path.join(app.getPath('appData'), 'MyActivity');
+  if (!fs.existsSync(legacyDir)) return;
+  try {
+    fs.renameSync(legacyDir, dataDir);
+  } catch (error) {
+    console.error('[data] could not move legacy data folder', error);
+  }
 }
 
 function currentLanguage(): UiLanguage {
@@ -161,6 +173,7 @@ async function bootstrap(): Promise<void> {
   if (win32Error) console.error('[win32]', win32Error);
 
   const dataDir = app.getPath('userData');
+  migrateLegacyDataDir(dataDir);
   fs.mkdirSync(dataDir, { recursive: true });
 
   const activityDb = new ActivityDb(path.join(dataDir, 'myactivity.db'));
@@ -189,7 +202,7 @@ async function bootstrap(): Promise<void> {
     trayIcon = nativeImage.createFromPath(path.join(__dirname, 'icon.png'));
   }
   tray = new Tray(trayIcon);
-  tray.setToolTip('MyActivity');
+  tray.setToolTip('My Activity');
   tray.on('click', () => openDashboard());
 
   const appServer = new AppServer({
@@ -222,7 +235,7 @@ async function bootstrap(): Promise<void> {
 
   const launchedAtLogin = process.argv.includes('--autostart');
   if (!launchedAtLogin) openDashboard();
-  console.log(`MyActivity dashboard: ${dashboardUrl}`);
+  console.log(`My Activity dashboard: ${dashboardUrl}`);
 
   checkLimits();
   checkTimer = setInterval(() => {
@@ -254,7 +267,7 @@ if (!app.requestSingleInstanceLock()) {
     console.error('[startup]', error);
     const isId = app.getLocale().toLowerCase().startsWith('id');
     try {
-      dialog.showErrorBox(isId ? 'MyActivity gagal dimulai' : 'MyActivity failed to start', message);
+      dialog.showErrorBox(isId ? 'My Activity gagal dimulai' : 'My Activity failed to start', message);
     } catch {
       /* dialog unavailable */
     }
