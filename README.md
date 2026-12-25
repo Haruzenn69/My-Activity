@@ -1,6 +1,6 @@
-# MyActivity
+# My Activity
 
-Pencatat waktu layar lokal untuk Windows. MyActivity berjalan di latar belakang, mencatat aplikasi yang sedang aktif, lalu menampilkan riwayat dan batas waktu harian lewat dasbor di peramban.
+Pencatat waktu layar lokal untuk Windows. My Activity berjalan di latar belakang, mencatat aplikasi yang sedang aktif, lalu menampilkan riwayat dan batas waktu harian lewat dasbor di peramban.
 
 Semua data disimpan di komputer sendiri. Tidak ada akun, cloud, telemetri, atau koneksi internet.
 
@@ -8,9 +8,9 @@ Semua data disimpan di komputer sendiri. Tidak ada akun, cloud, telemetri, atau 
 
 - **Hari ini**: total waktu layar hari ini, aplikasi yang sedang aktif, garis waktu pemakaian, dan daftar aplikasi paling lama dipakai.
 - **Riwayat**: grafik 30 hari terakhir, rincian per hari, serta ekspor CSV dan JSON.
-- **Batas waktu**: batas harian per aplikasi. Saat batas tercapai, MyActivity mengirim notifikasi Windows. Aplikasi tidak diblokir atau ditutup paksa.
+- **Batas waktu**: batas harian per aplikasi. Saat batas tercapai, My Activity mengirim notifikasi Windows. Aplikasi tidak diblokir atau ditutup paksa.
 - **Pengaturan**: jeda pencatatan, ambang idle (1 sampai 60 menit), bahasa (Indonesia, English, atau otomatis), masa simpan data (7 sampai 365 hari), buka folder data, dan mulai otomatis saat masuk Windows.
-- **Baki sistem**: klik ikon MyActivity untuk membuka dasbor, atau pakai menu klik kanan untuk membuka dasbor, menjeda pencatatan, dan keluar.
+- **Baki sistem**: klik ikon My Activity untuk membuka dasbor, atau pakai menu klik kanan untuk membuka dasbor, menjeda pencatatan, dan keluar.
 
 ## Kebutuhan
 
@@ -19,16 +19,16 @@ Semua data disimpan di komputer sendiri. Tidak ada akun, cloud, telemetri, atau 
 
 ## Instalasi
 
-1. Jalankan `release\MyActivity-Setup-1.0.0.exe`.
+1. Jalankan `release\My Activity-Setup-1.0.0.exe`.
 2. Pilih folder instalasi bila perlu, lalu ikuti langkah pemasang.
-3. Setelah selesai, MyActivity terbuka di peramban pada alamat lokal `http://127.0.0.1:47820`.
+3. Setelah selesai, My Activity terbuka di peramban pada alamat lokal `http://127.0.0.1:47820`.
 
 Catatan:
 
 - Pemasang belum ditandatangani secara digital, jadi Windows SmartScreen dapat menampilkan peringatan. Pilih **Info selengkapnya**, lalu **Jalankan tetap**.
-- Instalasi dilakukan per pengguna di `%LOCALAPPDATA%\Programs\MyActivity`, tanpa hak administrator.
+- Instalasi dilakukan per pengguna di `%LOCALAPPDATA%\Programs\My Activity`, tanpa hak administrator.
 - Pintasan dibuat di Desktop dan menu Mulai.
-- Untuk menghapus, buka **Pengaturan Windows > Aplikasi > MyActivity**, atau jalankan `Uninstall MyActivity.exe` di folder instalasi. Data pemakaian tidak ikut dihapus.
+- Untuk menghapus, buka **Pengaturan Windows > Aplikasi > My Activity**, atau jalankan `Uninstall My Activity.exe` di folder instalasi. Data pemakaian tidak ikut dihapus.
 
 ## Menjalankan dari kode sumber
 
@@ -49,19 +49,19 @@ npm run dist        # build lalu buat pemasang NSIS di folder release
 
 Hasil `npm run dist`:
 
-- `release\MyActivity-Setup-1.0.0.exe` (pemasang)
-- `release\win-unpacked\MyActivity.exe` (versi tanpa pemasang)
-- `release\latest.yml` dan `release\MyActivity-Setup-1.0.0.exe.blockmap`
+- `release\My Activity-Setup-1.0.0.exe` (pemasang)
+- `release\win-unpacked\My Activity.exe` (versi tanpa pemasang)
+- `release\latest.yml` dan `release\My Activity-Setup-1.0.0.exe.blockmap`
 
 ## Data dan privasi
 
-- Folder data: `%APPDATA%\MyActivity`
-- Basis data: `%APPDATA%\MyActivity\myactivity.db` (SQLite dengan mode WAL)
+- Folder data: `%APPDATA%\My Activity`
+- Basis data: `%APPDATA%\My Activity\My Activity.db` (SQLite dengan mode WAL)
 - Server dasbor hanya mendengarkan di `127.0.0.1:47820` dan memeriksa header Host serta Origin untuk permintaan yang mengubah data.
-- MyActivity hanya mencatat aplikasi yang sedang aktif, bukan isi layar, ketikan, atau riwayat peramban.
+- My Activity hanya mencatat aplikasi yang sedang aktif, bukan isi layar, ketikan, atau riwayat peramban.
 - Masa simpan bawaan adalah 90 hari. Data yang lebih lama dari batas masa simpan dihapus otomatis setiap jam.
 - Ekspor CSV berisi kolom `date,app,path,title,start,end,duration_ms`.
-- Menghapus aplikasi tidak menghapus data. Hapus folder `%APPDATA%\MyActivity` secara manual bila ingin membersihkan semuanya.
+- Menghapus aplikasi tidak menghapus data. Hapus folder `%APPDATA%\My Activity` secara manual bila ingin membersihkan semuanya.
 
 ## Cara kerja singkat
 
