@@ -1,0 +1,32 @@
+appId: com.myactivity.app
+productName: MyActivity
+copyright: Copyright (c) 2026 MyActivity
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**/*
+  - package.json
+  - "!**/*.map"
+asarUnpack:
+  - node_modules/@koromix/**
+  - node_modules/koffi/**
+npmRebuild: false
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: build/icon.ico
+  artifactName: MyActivity-Setup-${version}.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowElevation: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: MyActivity
+  uninstallDisplayName: MyActivity
+  deleteAppDataOnUninstall: false
+  runAfterFinish: true

@@ -1,1 +1,96 @@
-# My-Activity
+# MyActivity
+
+Pencatat waktu layar lokal untuk Windows. MyActivity berjalan di latar belakang, mencatat aplikasi yang sedang aktif, lalu menampilkan riwayat dan batas waktu harian lewat dasbor di peramban.
+
+Semua data disimpan di komputer sendiri. Tidak ada akun, cloud, telemetri, atau koneksi internet.
+
+## Fitur
+
+- **Hari ini**: total waktu layar hari ini, aplikasi yang sedang aktif, garis waktu pemakaian, dan daftar aplikasi paling lama dipakai.
+- **Riwayat**: grafik 30 hari terakhir, rincian per hari, serta ekspor CSV dan JSON.
+- **Batas waktu**: batas harian per aplikasi. Saat batas tercapai, MyActivity mengirim notifikasi Windows. Aplikasi tidak diblokir atau ditutup paksa.
+- **Pengaturan**: jeda pencatatan, ambang idle (1 sampai 60 menit), bahasa (Indonesia, English, atau otomatis), masa simpan data (7 sampai 365 hari), buka folder data, dan mulai otomatis saat masuk Windows.
+- **Baki sistem**: klik ikon MyActivity untuk membuka dasbor, atau pakai menu klik kanan untuk membuka dasbor, menjeda pencatatan, dan keluar.
+
+## Kebutuhan
+
+- Windows 10 atau Windows 11, 64-bit.
+- Untuk pengembangan: Node.js 24 atau lebih baru dan npm.
+
+## Instalasi
+
+1. Jalankan `release\MyActivity-Setup-1.0.0.exe`.
+2. Pilih folder instalasi bila perlu, lalu ikuti langkah pemasang.
+3. Setelah selesai, MyActivity terbuka di peramban pada alamat lokal `http://127.0.0.1:47820`.
+
+Catatan:
+
+- Pemasang belum ditandatangani secara digital, jadi Windows SmartScreen dapat menampilkan peringatan. Pilih **Info selengkapnya**, lalu **Jalankan tetap**.
+- Instalasi dilakukan per pengguna di `%LOCALAPPDATA%\Programs\MyActivity`, tanpa hak administrator.
+- Pintasan dibuat di Desktop dan menu Mulai.
+- Untuk menghapus, buka **Pengaturan Windows > Aplikasi > MyActivity**, atau jalankan `Uninstall MyActivity.exe` di folder instalasi. Data pemakaian tidak ikut dihapus.
+
+## Menjalankan dari kode sumber
+
+```powershell
+npm install
+npm start
+```
+
+`npm start` membangun antarmuka dan proses Electron, lalu membuka dasbor.
+
+Perintah lain:
+
+```powershell
+npm run typecheck   # pemeriksaan tipe TypeScript
+npm run build       # build antarmuka dan Electron ke folder dist
+npm run dist        # build lalu buat pemasang NSIS di folder release
+```
+
+Hasil `npm run dist`:
+
+- `release\MyActivity-Setup-1.0.0.exe` (pemasang)
+- `release\win-unpacked\MyActivity.exe` (versi tanpa pemasang)
+- `release\latest.yml` dan `release\MyActivity-Setup-1.0.0.exe.blockmap`
+
+## Data dan privasi
+
+- Folder data: `%APPDATA%\MyActivity`
+- Basis data: `%APPDATA%\MyActivity\myactivity.db` (SQLite dengan mode WAL)
+- Server dasbor hanya mendengarkan di `127.0.0.1:47820` dan memeriksa header Host serta Origin untuk permintaan yang mengubah data.
+- MyActivity hanya mencatat aplikasi yang sedang aktif, bukan isi layar, ketikan, atau riwayat peramban.
+- Masa simpan bawaan adalah 90 hari. Data yang lebih lama dari batas masa simpan dihapus otomatis setiap jam.
+- Ekspor CSV berisi kolom `date,app,path,title,start,end,duration_ms`.
+- Menghapus aplikasi tidak menghapus data. Hapus folder `%APPDATA%\MyActivity` secara manual bila ingin membersihkan semuanya.
+
+## Cara kerja singkat
+
+- Proses utama Electron mengambil jendela aktif dan proses pemiliknya lewat Windows API (Koffi), dengan sampel setiap detik.
+- Sesi dipisah saat aplikasi, jendela, atau judul berubah. Saat tidak ada aktivitas atau waktu idle melewati ambang, sesi ditutup.
+- Dasbor adalah halaman React dengan Material 3 Expressive yang dibuka di peramban dan dilayani oleh proses utama Electron.
+- Notifikasi batas diperiksa setiap 15 detik dan dicatat agar tidak dikirim berulang untuk aplikasi dan hari yang sama.
+
+## Batasan
+
+- Hanya untuk Windows 64-bit.
+- Pemblokiran aplikasi tidak disediakan. Batas waktu hanya memicu notifikasi.
+- Notifikasi mengikuti pengaturan fokus dan notifikasi Windows. Bila notifikasi dimatikan, pengingat tidak akan terlihat.
+- Mulai otomatis saat masuk Windows hanya tersedia pada aplikasi hasil pemasangan, bukan saat dijalankan dari kode sumber.
+- Beberapa jendela sistem atau proses tanpa nama yang dapat dibaca dapat muncul dengan nama proses yang tidak biasa.
+- Belum ada pembaruan otomatis dan pemasang belum ditandatangani.
+
+## Struktur proyek
+
+| Lokasi | Isi |
+| --- | --- |
+| `electron/main.ts` | Siklus hidup aplikasi, baki sistem, jendela dasbor, dan pengaturan mulai otomatis |
+| `electron/win32.ts` | Deteksi jendela aktif, proses, dan waktu idle lewat Windows API |
+| `electron/tracker.ts` | Pencatatan sesi pemakaian |
+| `electron/db.ts` | Skema dan operasi SQLite |
+| `electron/server.ts` | Server HTTP lokal dan endpoint API |
+| `electron/settings.ts` | Pengaturan dan bahasa |
+| `electron/time.ts` | Batas hari dan tanggal lokal |
+| `src/` | Antarmuka React, komponen, halaman, gaya, dan teks dua bahasa |
+| `scripts/` | Pembuat ikon dan bundel proses utama Electron |
+| `build/` | Ikon aplikasi dan pemasang |
+| `electron-builder.yml` | Konfigurasi pemasang NSIS |
