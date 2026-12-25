@@ -19,7 +19,7 @@ Semua data disimpan di komputer sendiri. Tidak ada akun, cloud, telemetri, atau 
 
 ## Instalasi
 
-1. Jalankan `release\My Activity-Setup-1.0.1.exe`.
+1. Jalankan `release\My-Activity-Setup-1.0.1.exe`.
 2. Pilih folder instalasi bila perlu, lalu ikuti langkah pemasang.
 3. Setelah selesai, My Activity terbuka di peramban pada alamat lokal `http://127.0.0.1:47820`.
 
@@ -49,9 +49,9 @@ npm run dist        # build lalu buat pemasang NSIS di folder release
 
 Hasil `npm run dist`:
 
-- `release\My Activity-Setup-1.0.1.exe` (pemasang)
-- `release\win-unpacked\My Activity.exe` (versi tanpa pemasang)
-- `release\latest.yml` dan `release\My Activity-Setup-1.0.1.exe.blockmap`
+- `release\My-Activity-Setup-1.0.1.exe` (pemasang)
+- `release\win-unpacked\My-Activity.exe` (versi tanpa pemasang)
+- `release\latest.yml` dan `release\My-Activity-Setup-1.0.1.exe.blockmap`
 
 ## Rilis otomatis
 

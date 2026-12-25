@@ -18,7 +18,8 @@ win:
       arch:
         - x64
   icon: build/icon.ico
-  artifactName: My Activity-Setup-${version}.${ext}
+  executableName: My-Activity
+  artifactName: My-Activity-Setup-${version}.${ext}
 nsis:
   oneClick: false
   perMachine: false
