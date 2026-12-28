@@ -82,6 +82,8 @@ const id = {
   'today.topHint': 'Hanya aplikasi di latar depan yang dihitung.',
   'today.topEmpty': 'Belum ada aplikasi yang tercatat hari ini.',
   'today.share': '{percent}% dari total',
+  'today.showAll': 'Lihat semua',
+  'today.showLess': 'Tampilkan lebih sedikit',
 
   'history.title': 'Riwayat',
   'history.subtitle': '30 hari terakhir',
@@ -95,10 +97,14 @@ const id = {
   'history.emptyBody': 'Setelah My Activity mencatat waktu layar, grafik 30 hari akan muncul di sini.',
   'history.chartTitle': 'Pemakaian harian',
   'history.chartHint': 'Pilih batang untuk melihat rincian hari itu.',
-  'history.chartAria': 'Grafik batang pemakaian 30 hari terakhir',
+  'history.chartAria': 'Grafik batang pemakaian mingguan',
   'history.chartScroll': 'Grafik harian, dapat digulir ke samping',
   'history.chartRange': '{from} sampai {to}',
+  'history.weekRange': '{from} – {to}',
+  'history.weekPrev': 'Minggu sebelumnya',
+  'history.weekNext': 'Minggu berikutnya',
   'history.barAria': '{date}: {duration}',
+  'history.barEmptyAria': '{date}: belum ada data',
   'history.detailTitle': 'Rincian hari',
   'history.detailSelected': 'Tanggal terpilih',
   'history.detailLoading': 'Memuat rincian hari...',
@@ -192,7 +198,7 @@ const id = {
   'settings.folderHint':
     'Basis data dan berkas My Activity disimpan di folder ini.',
   'settings.sectionStartup': 'Mulai otomatis',
-  'settings.autostartLabel': 'Mulai saat masuk Windows',
+  'settings.autostartLabel': 'Mulai saat masuk',
   'settings.autostartHintOn':
     'My Activity berjalan di latar belakang saat kamu masuk. Dasbor tidak terbuka otomatis.',
   'settings.autostartHintOff':
@@ -286,6 +292,8 @@ const en: Record<MessageKey, string> = {
   'today.topHint': 'Only foreground apps are counted.',
   'today.topEmpty': 'No apps recorded today yet.',
   'today.share': '{percent}% of total',
+  'today.showAll': 'View all',
+  'today.showLess': 'Show less',
 
   'history.title': 'History',
   'history.subtitle': 'Last 30 days',
@@ -299,10 +307,14 @@ const en: Record<MessageKey, string> = {
   'history.emptyBody': 'Once My Activity records screen time, a 30-day chart will appear here.',
   'history.chartTitle': 'Daily usage',
   'history.chartHint': "Select a bar to see that day's details.",
-  'history.chartAria': 'Bar chart of usage over the last 30 days',
+  'history.chartAria': 'Weekly usage bar chart',
   'history.chartScroll': 'Daily chart, scrolls horizontally',
   'history.chartRange': '{from} to {to}',
+  'history.weekRange': '{from} – {to}',
+  'history.weekPrev': 'Previous week',
+  'history.weekNext': 'Next week',
   'history.barAria': '{date}: {duration}',
+  'history.barEmptyAria': '{date}: no data recorded',
   'history.detailTitle': 'Day details',
   'history.detailSelected': 'Selected date',
   'history.detailLoading': 'Loading day details...',
@@ -395,7 +407,7 @@ const en: Record<MessageKey, string> = {
   'settings.folderHint':
     'The My Activity database and files are stored in this folder.',
   'settings.sectionStartup': 'Startup',
-  'settings.autostartLabel': 'Start when I sign in to Windows',
+  'settings.autostartLabel': 'Start when I sign in',
   'settings.autostartHintOn':
     'My Activity starts in the background when you sign in. The dashboard does not open automatically.',
   'settings.autostartHintOff':

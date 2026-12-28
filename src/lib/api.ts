@@ -159,6 +159,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return payload as T;
 }
 
+export function appIconUrl(appKey: string): string {
+  return `/api/icon?key=${encodeURIComponent(appKey)}`;
+}
+
 export const api = {
   getStatus: () => request<StatusResponse>('/api/status'),
   getDay: (date?: string) =>

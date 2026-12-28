@@ -287,6 +287,15 @@ export class ActivityDb {
     return row?.app_name ?? null;
   }
 
+  getLastAppPath(appKey: string): string | null {
+    const row = this.db
+      .prepare(
+        "SELECT app_path FROM sessions WHERE app_key = ? AND app_path <> '' ORDER BY id DESC LIMIT 1",
+      )
+      .get(appKey) as { app_path: string } | undefined;
+    return row?.app_path ?? null;
+  }
+
   getEarliestSessionStart(): number | null {
     const row = this.db.prepare('SELECT MIN(started_at) AS earliest FROM sessions').get() as {
       earliest: number | null;

@@ -1,15 +1,19 @@
-﻿import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+﻿import { useRef, useState, type KeyboardEvent } from 'react';
+import { IconButton } from 'material/react';
 import type { StatusResponse } from '../lib/api';
 import { api } from '../lib/api';
 import type { Translate } from '../i18n';
 import {
+  addDaysToKey,
   clamp,
   formatDateLong,
   formatDateShort,
-  formatDayMonth,
   formatDuration,
+  formatWeekdayShort,
+  parseDayDate,
   type UiLang,
 } from '../lib/format';
+import { materialIcon } from '../lib/icons';
 import { usePoll } from '../lib/usePoll';
 import { AppUsageList } from '../components/AppUsageList';
 import { Icon } from '../components/Icon';
@@ -19,6 +23,53 @@ interface HistoryPageProps {
   status: StatusResponse;
   lang: UiLang;
   t: Translate;
+}
+
+const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
+const WEEK_DAYS = 7;
+
+const AXIS_STEPS_MS = [
+  5 * MINUTE_MS,
+  10 * MINUTE_MS,
+  15 * MINUTE_MS,
+  30 * MINUTE_MS,
+  HOUR_MS,
+  2 * HOUR_MS,
+  3 * HOUR_MS,
+  4 * HOUR_MS,
+  6 * HOUR_MS,
+  8 * HOUR_MS,
+  12 * HOUR_MS,
+  24 * HOUR_MS,
+];
+
+function buildScale(maxMs: number): { top: number; ticks: number[] } {
+  const safeMax = Math.max(maxMs, MINUTE_MS);
+  const step =
+    AXIS_STEPS_MS.find((candidate) => safeMax / candidate <= 5) ??
+    AXIS_STEPS_MS[AXIS_STEPS_MS.length - 1];
+  const intervals = Math.max(4, Math.ceil(safeMax / step));
+  const top = step * intervals;
+  const ticks = Array.from({ length: intervals + 1 }, (_, index) => index * step);
+  return { top, ticks };
+}
+
+function formatTick(ms: number): string {
+  if (ms === 0) return '0h';
+  if (ms < HOUR_MS) return `${Math.round(ms / MINUTE_MS)}m`;
+  const hours = ms / HOUR_MS;
+  return Number.isInteger(hours) ? `${hours}h` : `${hours.toFixed(1)}h`;
+}
+
+/** Sunday, the first column of the weekly chart. */
+function startOfWeek(date: string): string {
+  return addDaysToKey(date, -parseDayDate(date).getDay());
+}
+
+interface WeekDay {
+  date: string;
+  totalMs: number;
 }
 
 function DayDetail({
@@ -79,6 +130,7 @@ function DayDetail({
         apps={day.apps}
         lang={lang}
         t={t}
+        layout="grid"
         emptyTitle={t('history.detailEmpty')}
       />
     </section>
@@ -88,40 +140,55 @@ function DayDetail({
 export function HistoryPage({ status, lang, t }: HistoryPageProps) {
   const historyPoll = usePoll(() => api.getHistory(30), 30000, []);
   const history = historyPoll.data;
-  const [selected, setSelected] = useState(status.today);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const lastScrolledRange = useRef<string | null>(null);
+  const today = status.today;
+  const [selected, setSelected] = useState(today);
+  const [weekStart, setWeekStart] = useState(() => startOfWeek(today));
   const barRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
-  const activeDate =
-    history && history.days.some((day) => day.date === selected)
-      ? selected
-      : (history?.to ?? selected);
+  const historyMap = new Map(
+    (history?.days ?? []).map((day) => [day.date, day.totalMs]),
+  );
 
-  useEffect(() => {
-    if (history && !history.days.some((day) => day.date === selected)) {
-      setSelected(history.to);
-    }
-  }, [history, selected]);
+  const weekDays: WeekDay[] = Array.from({ length: WEEK_DAYS }, (_, index) => {
+    const date = addDaysToKey(weekStart, index);
+    return { date, totalMs: historyMap.get(date) ?? 0 };
+  });
 
-  const hasData = (history?.totalMs ?? 0) > 0;
+  const recordedDays = history
+    ? history.days.filter((day) => day.totalMs > 0)
+    : [];
+  const hasData = recordedDays.length > 0;
 
-  useEffect(() => {
-    if (!history || history.totalMs <= 0) return;
-    const rangeKey = `${history.from}|${history.to}`;
-    if (lastScrolledRange.current === rangeKey) return;
-    lastScrolledRange.current = rangeKey;
-    const container = scrollRef.current;
-    if (!container) return;
-    const frame = window.requestAnimationFrame(() => {
-      container.scrollLeft = container.scrollWidth - container.clientWidth;
+  const activeDate = weekDays.some((day) => day.date === selected)
+    ? selected
+    : (weekDays.find((day) => day.date === today)?.date ?? weekDays[0].date);
+
+  const canGoPrev = history !== null && weekStart > history.from;
+  const canGoNext =
+    history !== null && addDaysToKey(weekStart, WEEK_DAYS) <= history.to;
+
+  const pickWeekSelection = (start: string): string => {
+    const days: WeekDay[] = Array.from({ length: WEEK_DAYS }, (_, index) => {
+      const date = addDaysToKey(start, index);
+      return { date, totalMs: historyMap.get(date) ?? 0 };
     });
-    return () => window.cancelAnimationFrame(frame);
-  }, [history]);
+    if (days.some((day) => day.date === today)) return today;
+    const latestRecorded = [...days]
+      .reverse()
+      .find((day) => day.totalMs > 0);
+    return latestRecorded?.date ?? addDaysToKey(start, WEEK_DAYS - 1);
+  };
+
+  const changeWeek = (delta: number) => {
+    if (!canGoPrev && delta < 0) return;
+    if (!canGoNext && delta > 0) return;
+    const nextStart = addDaysToKey(weekStart, delta * WEEK_DAYS);
+    setWeekStart(nextStart);
+    setSelected(pickWeekSelection(nextStart));
+  };
 
   const selectBar = (index: number, moveFocus: boolean) => {
-    if (!history) return;
-    const day = history.days[index];
+    const day = weekDays[index];
     if (!day) return;
     setSelected(day.date);
     if (moveFocus) barRefs.current[index]?.focus();
@@ -131,21 +198,25 @@ export function HistoryPage({ status, lang, t }: HistoryPageProps) {
     event: KeyboardEvent<HTMLButtonElement>,
     index: number,
   ) => {
-    if (!history) return;
     let nextIndex: number | null = null;
     if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
-      nextIndex = Math.min(history.days.length - 1, index + 1);
+      nextIndex = Math.min(WEEK_DAYS - 1, index + 1);
     } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
       nextIndex = Math.max(0, index - 1);
     } else if (event.key === 'Home') {
       nextIndex = 0;
     } else if (event.key === 'End') {
-      nextIndex = history.days.length - 1;
+      nextIndex = WEEK_DAYS - 1;
     }
     if (nextIndex === null) return;
     event.preventDefault();
     selectBar(nextIndex, true);
   };
+
+  const weekMax = weekDays.reduce((best, day) => Math.max(best, day.totalMs), 0);
+  const { top, ticks } = buildScale(weekMax > 0 ? weekMax : 4 * HOUR_MS);
+  const columnTemplate = `repeat(${WEEK_DAYS}, minmax(0, 1fr))`;
+  const weekEnd = addDaysToKey(weekStart, WEEK_DAYS - 1);
 
   return (
     <>
@@ -189,12 +260,14 @@ export function HistoryPage({ status, lang, t }: HistoryPageProps) {
               <p className="stat-label">{t('history.peakLabel')}</p>
               <p className="stat-value stat-value--small">
                 {(() => {
-                  const peak = history.days.reduce<typeof history.days[number] | null>(
+                  const peak = recordedDays.reduce<
+                    (typeof history.days)[number] | null
+                  >(
                     (best, day) =>
                       best === null || day.totalMs > best.totalMs ? day : best,
                     null,
                   );
-                  if (!peak || peak.totalMs <= 0) return t('history.peakNone');
+                  if (!peak) return t('history.peakNone');
                   return t('history.peakValue', {
                     date: formatDateShort(peak.date, lang),
                     duration: formatDuration(peak.totalMs, lang),
@@ -217,12 +290,28 @@ export function HistoryPage({ status, lang, t }: HistoryPageProps) {
                 <h2 id="history-chart-title">{t('history.chartTitle')}</h2>
                 <p className="panel-hint">{t('history.chartHint')}</p>
               </div>
-              <p className="chart-range">
-                {t('history.chartRange', {
-                  from: formatDateShort(history.from, lang),
-                  to: formatDateShort(history.to, lang),
-                })}
-              </p>
+              <div className="week-nav">
+                <IconButton
+                  variant="outlined"
+                  icon={materialIcon('chevron_left', 20)}
+                  ariaLabel={t('history.weekPrev')}
+                  disabled={!canGoPrev}
+                  onClick={() => changeWeek(-1)}
+                />
+                <span className="chart-range">
+                  {t('history.weekRange', {
+                    from: formatDateShort(weekStart, lang),
+                    to: formatDateShort(weekEnd, lang),
+                  })}
+                </span>
+                <IconButton
+                  variant="outlined"
+                  icon={materialIcon('chevron_right', 20)}
+                  ariaLabel={t('history.weekNext')}
+                  disabled={!canGoNext}
+                  onClick={() => changeWeek(1)}
+                />
+              </div>
             </div>
 
             {!hasData ? (
@@ -232,80 +321,106 @@ export function HistoryPage({ status, lang, t }: HistoryPageProps) {
                 body={t('history.emptyBody')}
               />
             ) : (
-              <>
-                {(() => {
-                  const maxMs = Math.max(
-                    1,
-                    ...history.days.map((day) => day.totalMs),
-                  );
-                  return (
-                    <div
-                      className="history-chart-shell"
-                      ref={scrollRef}
-                      role="region"
-                      aria-label={t('history.chartScroll')}
-                      tabIndex={0}
-                    >
-                      <div
-                        className="history-chart"
-                        role="group"
-                        aria-label={t('history.chartAria')}
-                      >
-                        {history.days.map((day, index) => {
-                          const isSelected = day.date === activeDate;
-                          const heightPercent =
-                            day.totalMs > 0
-                              ? clamp((day.totalMs / maxMs) * 100, 2, 100)
-                              : 0;
-                          return (
-                            <button
-                              key={day.date}
-                              type="button"
-                              className={
-                                isSelected
-                                  ? 'history-bar is-selected'
-                                  : 'history-bar'
-                              }
-                              aria-pressed={isSelected}
-                              aria-label={t('history.barAria', {
-                                date: formatDateLong(day.date, lang),
-                                duration: formatDuration(day.totalMs, lang),
-                              })}
-                              tabIndex={isSelected ? 0 : -1}
-                              ref={(node) => {
-                                barRefs.current[index] = node;
-                              }}
-                              onClick={() => selectBar(index, false)}
-                              onKeyDown={(event) =>
-                                handleBarKeyDown(event, index)
-                              }
-                            >
-                              <span className="history-bar__plot" aria-hidden="true">
-                                <span
-                                  className={
-                                    day.totalMs > 0
-                                      ? 'history-bar__fill'
-                                      : 'history-bar__fill is-zero'
-                                  }
-                                  style={{
-                                    height:
-                                      day.totalMs > 0
-                                        ? `${heightPercent}%`
-                                        : '2px',
-                                  }}
-                                />
-                              </span>
-                              <span className="history-bar__label" aria-hidden="true">
-                                {formatDayMonth(day.date, lang)}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
+              <div
+                className="history-chart-shell"
+                role="group"
+                aria-label={t('history.chartAria')}
+              >
+                <div className="history-chart">
+                  <div className="history-chart__plot">
+                    <div className="history-chart__grid" aria-hidden="true">
+                      {ticks.map((tick) => (
+                        <span
+                          key={tick}
+                          className="history-chart__gridline"
+                          style={{ bottom: `${(tick / top) * 100}%` }}
+                        />
+                      ))}
                     </div>
-                  );
-                })()}
-              </>
+                    <div
+                      className="history-chart__bars"
+                      style={{ gridTemplateColumns: columnTemplate }}
+                    >
+                      {weekDays.map((day, index) => {
+                        const isSelected = day.date === activeDate;
+                        const hasUsage = day.totalMs > 0;
+                        const heightPercent = hasUsage
+                          ? clamp((day.totalMs / top) * 100, 2, 100)
+                          : 0;
+                        const label = hasUsage
+                          ? t('history.barAria', {
+                              date: formatDateLong(day.date, lang),
+                              duration: formatDuration(day.totalMs, lang),
+                            })
+                          : t('history.barEmptyAria', {
+                              date: formatDateLong(day.date, lang),
+                            });
+                        return (
+                          <button
+                            key={day.date}
+                            type="button"
+                            className={[
+                              'history-bar',
+                              isSelected ? 'is-selected' : '',
+                              hasUsage ? '' : 'is-empty',
+                            ]
+                              .filter(Boolean)
+                              .join(' ')}
+                            aria-pressed={isSelected}
+                            aria-label={label}
+                            title={label}
+                            tabIndex={isSelected ? 0 : -1}
+                            ref={(node) => {
+                              barRefs.current[index] = node;
+                            }}
+                            onClick={() => selectBar(index, false)}
+                            onKeyDown={(event) =>
+                              handleBarKeyDown(event, index)
+                            }
+                          >
+                            {hasUsage && (
+                              <span
+                                className="history-bar__fill"
+                                style={{ height: `${heightPercent}%` }}
+                              />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div className="history-chart__axis" aria-hidden="true">
+                    {ticks.map((tick) => (
+                      <span
+                        key={tick}
+                        className="history-chart__tick-label"
+                        style={{ bottom: `${(tick / top) * 100}%` }}
+                      >
+                        {formatTick(tick)}
+                      </span>
+                    ))}
+                  </div>
+                  <div
+                    className="history-chart__labels"
+                    style={{ gridTemplateColumns: columnTemplate }}
+                    aria-hidden="true"
+                  >
+                    {weekDays.map((day) => (
+                      <span
+                        key={day.date}
+                        className={[
+                          day.date === activeDate ? 'is-selected' : '',
+                          day.totalMs > 0 ? '' : 'is-empty',
+                        ]
+                          .filter(Boolean)
+                          .join(' ')}
+                      >
+                        {formatWeekdayShort(day.date, lang)}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
             )}
           </section>
 

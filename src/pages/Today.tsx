@@ -503,7 +503,7 @@ export function TodayPage({
                   <p className="panel-hint">{t('today.topHint')}</p>
                 </div>
               </div>
-              <AppUsageList apps={day.apps} lang={lang} t={t} />
+              <AppUsageList apps={day.apps} lang={lang} t={t} limit={5} />
             </section>
           </>
         )}

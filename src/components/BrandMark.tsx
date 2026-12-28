@@ -1,12 +1,9 @@
-﻿import { useId } from 'react';
-
-interface BrandMarkProps {
+﻿interface BrandMarkProps {
   size?: number;
   className?: string;
 }
 
 export function BrandMark({ size = 48, className }: BrandMarkProps) {
-  const gradientId = `brand-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   return (
     <svg
       className={className ? `brand-mark ${className}` : 'brand-mark'}
@@ -17,20 +14,7 @@ export function BrandMark({ size = 48, className }: BrandMarkProps) {
       aria-hidden="true"
       focusable="false"
     >
-      <defs>
-        <linearGradient
-          id={gradientId}
-          x1="4"
-          y1="4"
-          x2="60"
-          y2="60"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop offset="0" stopColor="var(--mtrl-sys-color-primary)" />
-          <stop offset="1" stopColor="var(--app-c5)" />
-        </linearGradient>
-      </defs>
-      <rect width="64" height="64" rx="19" fill={`url(#${gradientId})`} />
+      <rect width="64" height="64" rx="19" fill="var(--mtrl-sys-color-primary)" />
       <circle
         cx="32"
         cy="32"

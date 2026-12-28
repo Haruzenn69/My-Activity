@@ -44,6 +44,12 @@ export function formatWeekday(date: string, lang: UiLang): string {
   }).format(parseDayDate(date));
 }
 
+export function formatWeekdayShort(date: string, lang: UiLang): string {
+  return new Intl.DateTimeFormat(lang === 'id' ? 'id-ID' : 'en-US', {
+    weekday: 'short',
+  }).format(parseDayDate(date));
+}
+
 export interface DurationPart {
   value: string;
   unit: string;
@@ -86,14 +92,23 @@ export function clamp(value: number, min: number, max: number): number {
 }
 
 export const APP_COLOR_COUNT = 6;
+export const APP_SHAPE_COUNT = 6;
 
-export function appColorIndex(appKey: string): number {
+function appHash(appKey: string): number {
   let hash = 0x811c9dc5;
   for (let index = 0; index < appKey.length; index += 1) {
     hash ^= appKey.charCodeAt(index);
     hash = Math.imul(hash, 0x01000193);
   }
-  return (hash >>> 0) % APP_COLOR_COUNT;
+  return hash >>> 0;
+}
+
+export function appColorIndex(appKey: string): number {
+  return appHash(appKey) % APP_COLOR_COUNT;
+}
+
+export function appShapeIndex(appKey: string): number {
+  return appHash(appKey) % APP_SHAPE_COUNT;
 }
 
 export function appColor(appKey: string): string {

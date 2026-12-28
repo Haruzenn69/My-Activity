@@ -27,6 +27,7 @@ export interface AppServerDeps {
   setAutostart: (enabled: boolean) => void;
   openDataFolder: () => Promise<string>;
   onSettingsChanged: () => void;
+  getAppIcon?: (appPath: string) => Promise<Buffer | null>;
   now?: () => number;
 }
 
@@ -131,6 +132,7 @@ export class AppServer {
   private readonly indexHtmlPath: string;
   private readonly indexHtml: string;
   private readonly cspHeader: string;
+  private readonly iconCache = new Map<string, Buffer | null>();
 
   private server: http.Server | null = null;
   private port = 0;
@@ -522,6 +524,42 @@ export class AppServer {
         return;
       }
       return this.methodNotAllowed(res, 'GET, PATCH');
+    }
+
+    if (pathname === '/api/icon') {
+      if (method !== 'GET') return this.methodNotAllowed(res, 'GET');
+      const appKey = url.searchParams.get('key');
+      if (typeof appKey !== 'string' || appKey.length < 1 || appKey.length > 512) {
+        throw new HttpError(400, 'invalid_app');
+      }
+      if (!this.deps.getAppIcon) {
+        this.sendJson(res, 404, { error: 'not_found' });
+        return;
+      }
+      let icon = this.iconCache.get(appKey);
+      if (icon === undefined) {
+        const appPath = db.getLastAppPath(appKey);
+        let buffer: Buffer | null = null;
+        if (appPath) {
+          try {
+            buffer = await this.deps.getAppIcon(appPath);
+          } catch {
+            buffer = null;
+          }
+        }
+        icon = buffer && buffer.length > 0 ? buffer : null;
+        if (icon) this.iconCache.set(appKey, icon);
+      }
+      if (!icon) {
+        this.sendJson(res, 404, { error: 'not_found' });
+        return;
+      }
+      res.setHeader('Cache-Control', 'private, max-age=3600');
+      res.setHeader('Content-Type', 'image/png');
+      res.setHeader('Content-Length', String(icon.length));
+      res.statusCode = 200;
+      res.end(icon);
+      return;
     }
 
     if (pathname === '/api/export') {

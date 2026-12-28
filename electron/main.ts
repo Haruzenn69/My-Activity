@@ -263,6 +263,10 @@ async function bootstrap(): Promise<void> {
     setAutostart,
     openDataFolder: () => shell.openPath(dataDir),
     onSettingsChanged: () => updateTrayMenu(),
+    getAppIcon: async (appPath) => {
+      const icon = await app.getFileIcon(appPath, { size: 'large' });
+      return icon.isEmpty() ? null : icon.toPNG();
+    },
   });
   server = appServer;
 
