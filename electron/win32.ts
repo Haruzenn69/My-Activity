@@ -4,6 +4,7 @@ export interface ForegroundWindowInfo {
   pid: number;
   appPath: string;
   title: string;
+  appId?: string;
 }
 
 interface NativeApi {

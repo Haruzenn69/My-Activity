@@ -1,19 +1,24 @@
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync, spawnSync } from 'node:child_process';
 import koffi from 'koffi';
+import type { ForegroundWindowInfo } from './win32';
+import {
+  GNOME_EXTENSION_JS,
+  GNOME_EXTENSION_METADATA,
+  GNOME_EXTENSION_UUID,
+} from './gnomeExtension';
 
-export interface ForegroundWindowInfo {
-  pid: number;
-  appPath: string;
-  title: string;
-}
-
-interface NativeApi {
+interface ForegroundProvider {
+  name: string;
   getForegroundInfo(): ForegroundWindowInfo | null;
 }
 
-let nativeApi: NativeApi | null = null;
+let provider: ForegroundProvider | null = null;
 let loadError: string | null = null;
 
+const COMMAND_TIMEOUT_MS = 1500;
 const XA_WINDOW = 33;
 const XA_CARDINAL = 6;
 
@@ -39,7 +44,33 @@ function toBytes(value: unknown): Buffer | null {
   return null;
 }
 
-function loadX11Api(): NativeApi {
+function runCommand(file: string, args: string[], env?: NodeJS.ProcessEnv): string | null {
+  try {
+    return execFileSync(file, args, {
+      encoding: 'utf8',
+      timeout: COMMAND_TIMEOUT_MS,
+      stdio: ['ignore', 'pipe', 'ignore'],
+      env: env ?? process.env,
+      windowsHide: true,
+    });
+  } catch {
+    return null;
+  }
+}
+
+function binaryExists(file: string): boolean {
+  try {
+    const result = spawnSync(file, ['--help'], {
+      timeout: COMMAND_TIMEOUT_MS,
+      stdio: 'ignore',
+    });
+    return !result.error;
+  } catch {
+    return false;
+  }
+}
+
+function loadX11Provider(): ForegroundProvider {
   const x11 = koffi.load('libX11.so.6');
 
   const ErrorHandlerProto = koffi.proto('int XErrorHandler(void *display, void *event)');
@@ -186,6 +217,7 @@ function loadX11Api(): NativeApi {
   }
 
   return {
+    name: 'x11',
     getForegroundInfo(): ForegroundWindowInfo | null {
       if (!openDisplay() || !display) return null;
       const win = activeWindow();
@@ -206,28 +238,271 @@ function loadX11Api(): NativeApi {
   };
 }
 
+function createHyprlandProvider(): ForegroundProvider | null {
+  if (!binaryExists('hyprctl')) return null;
+  return {
+    name: 'wayland-hyprland',
+    getForegroundInfo(): ForegroundWindowInfo | null {
+      const out = runCommand('hyprctl', ['activewindow', '-j']);
+      if (!out) return null;
+      try {
+        const data = JSON.parse(out) as {
+          title?: unknown;
+          class?: unknown;
+          initialClass?: unknown;
+          pid?: unknown;
+        };
+        const title = typeof data.title === 'string' ? data.title : '';
+        const appId =
+          typeof data.class === 'string' && data.class
+            ? data.class
+            : typeof data.initialClass === 'string'
+              ? data.initialClass
+              : '';
+        const parsedPid = typeof data.pid === 'number' ? data.pid : Number(data.pid ?? 0);
+        const pid = Number.isFinite(parsedPid) ? Math.max(0, Math.trunc(parsedPid)) : 0;
+        if (!title && !appId && !pid) return null;
+        const appPath = pid > 0 ? processPath(pid) : '';
+        return { pid, appPath, title, appId };
+      } catch {
+        return null;
+      }
+    },
+  };
+}
+
+function createKdeProvider(): ForegroundProvider | null {
+  if (!binaryExists('kdotool')) return null;
+  const env = { ...process.env, KDE_SESSION_VERSION: process.env.KDE_SESSION_VERSION || '6' };
+  return {
+    name: 'wayland-kde',
+    getForegroundInfo(): ForegroundWindowInfo | null {
+      const out = runCommand(
+        'kdotool',
+        ['getactivewindow', 'getwindowname', 'getwindowclassname', 'getwindowpid'],
+        env,
+      );
+      if (!out) return null;
+      const lines = out.split(/\r?\n/);
+      const title = (lines[0] ?? '').trim();
+      const appId = (lines[1] ?? '').trim();
+      const pidRaw = (lines[2] ?? '').trim();
+      const parsedPid = Number.parseInt(pidRaw, 10);
+      const pid = Number.isFinite(parsedPid) && parsedPid > 0 ? parsedPid : 0;
+      if (!title && !appId && !pid) return null;
+      const appPath = pid > 0 ? processPath(pid) : '';
+      return { pid, appPath, title, appId };
+    },
+  };
+}
+
+function writeIfChanged(file: string, content: string): void {
+  try {
+    if (fs.existsSync(file) && fs.readFileSync(file, 'utf8') === content) return;
+    fs.writeFileSync(file, content, 'utf8');
+  } catch (error) {
+    console.warn('[linux] could not write GNOME extension file', file, error);
+  }
+}
+
+function installGnomeExtension(): void {
+  const dataHome = process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share');
+  const dir = path.join(dataHome, 'gnome-shell', 'extensions', GNOME_EXTENSION_UUID);
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    writeIfChanged(path.join(dir, 'metadata.json'), GNOME_EXTENSION_METADATA);
+    writeIfChanged(path.join(dir, 'extension.js'), GNOME_EXTENSION_JS);
+  } catch (error) {
+    console.warn('[linux] could not install GNOME extension', error);
+    return;
+  }
+  const enable = spawnSync('gnome-extensions', ['enable', GNOME_EXTENSION_UUID], {
+    timeout: 2000,
+    stdio: 'ignore',
+  });
+  if (enable.error || enable.status !== 0) {
+    console.warn(
+      `[linux] GNOME extension ${GNOME_EXTENSION_UUID} is installed at ${dir}; log out and back in to activate it`,
+    );
+  }
+}
+
+function parseGVariantStringTuple(raw: string): string | null {
+  const text = raw.trim();
+  const start = text.indexOf("'");
+  if (start === -1) return null;
+  let result = '';
+  for (let i = start + 1; i < text.length; i += 1) {
+    const ch = text[i];
+    if (ch === '\\') {
+      const next = text[i + 1];
+      i += 1;
+      switch (next) {
+        case 'n':
+          result += '\n';
+          break;
+        case 't':
+          result += '\t';
+          break;
+        case 'r':
+          result += '\r';
+          break;
+        case "'":
+          result += "'";
+          break;
+        case '\\':
+          result += '\\';
+          break;
+        case 'u': {
+          const code = Number.parseInt(text.slice(i + 1, i + 5), 16);
+          if (Number.isFinite(code)) {
+            result += String.fromCharCode(code);
+            i += 4;
+          }
+          break;
+        }
+        default:
+          if (next !== undefined) result += next;
+      }
+      continue;
+    }
+    if (ch === "'") break;
+    result += ch;
+  }
+  return result;
+}
+
+interface DbusSource {
+  label: string;
+  dest: string;
+  objectPath: string;
+  iface: string;
+}
+
+function dbusGet(source: DbusSource): string | null {
+  const out = runCommand('gdbus', [
+    'call',
+    '--session',
+    '--dest',
+    source.dest,
+    '--object-path',
+    source.objectPath,
+    '--method',
+    `${source.iface}.Get`,
+  ]);
+  if (out === null) return null;
+  return parseGVariantStringTuple(out);
+}
+
+function createGnomeProvider(): ForegroundProvider | null {
+  if (!binaryExists('gdbus')) return null;
+  installGnomeExtension();
+
+  const sources: DbusSource[] = [
+    {
+      label: 'wayland-gnome',
+      dest: 'org.gnome.Shell',
+      objectPath: '/org/myactivity/FocusedWindow',
+      iface: 'org.myactivity.FocusedWindow',
+    },
+    {
+      label: 'wayland-gnome-dbus',
+      dest: 'org.gnome.Shell',
+      objectPath: '/org/gnome/shell/extensions/FocusedWindow',
+      iface: 'org.gnome.shell.extensions.FocusedWindow',
+    },
+  ];
+  const chosen = sources.find((source) => dbusGet(source) !== null);
+  if (!chosen) return null;
+
+  return {
+    name: chosen.label,
+    getForegroundInfo(): ForegroundWindowInfo | null {
+      const out = dbusGet(chosen);
+      if (!out) return null;
+      try {
+        const data = JSON.parse(out) as {
+          title?: unknown;
+          wm_class?: unknown;
+          wm_class_instance?: unknown;
+          app_id?: unknown;
+          pid?: unknown;
+        };
+        const title = typeof data.title === 'string' ? data.title : '';
+        const firstId = [data.app_id, data.wm_class_instance, data.wm_class].find(
+          (value): value is string => typeof value === 'string' && value.trim().length > 0,
+        );
+        const appId = firstId ? firstId.trim() : '';
+        const parsedPid = typeof data.pid === 'number' ? data.pid : Number(data.pid ?? 0);
+        const pid = Number.isFinite(parsedPid) ? Math.max(0, Math.trunc(parsedPid)) : 0;
+        if (!title && !appId && !pid) return null;
+        const appPath = pid > 0 ? processPath(pid) : '';
+        return { pid, appPath, title, appId };
+      } catch {
+        return null;
+      }
+    },
+  };
+}
+
+function createWaylandProvider(): ForegroundProvider | null {
+  const desktop = (process.env.XDG_CURRENT_DESKTOP ?? '').toLowerCase();
+  const isHyprland = Boolean(process.env.HYPRLAND_INSTANCE_SIGNATURE) || desktop.includes('hyprland');
+  const isKde = desktop.includes('kde') || desktop.includes('plasma');
+  const isGnome = desktop.includes('gnome');
+
+  if (isHyprland) {
+    const found = createHyprlandProvider();
+    if (found) return found;
+  }
+  if (isKde) {
+    const found = createKdeProvider();
+    if (found) return found;
+  }
+  if (isGnome) {
+    const found = createGnomeProvider();
+    if (found) return found;
+  }
+  return null;
+}
+
+function isWaylandSession(): boolean {
+  const sessionType = (process.env.XDG_SESSION_TYPE ?? '').toLowerCase();
+  if (sessionType === 'wayland') return true;
+  return !sessionType && Boolean(process.env.WAYLAND_DISPLAY);
+}
+
 export function initLinux(): void {
   if (process.platform !== 'linux') {
     loadError = 'unsupported-platform';
     return;
   }
-  if ((process.env.XDG_SESSION_TYPE ?? '').toLowerCase() === 'wayland') {
-    // Xlib can still see XWayland windows, but native Wayland windows stay invisible.
-    console.warn('[linux] Wayland session detected; only XWayland windows can be tracked');
-  }
+
+  let x11: ForegroundProvider | null = null;
+  let x11Error: string | null = null;
   try {
-    nativeApi = loadX11Api();
-    loadError = null;
+    x11 = loadX11Provider();
   } catch (error) {
-    nativeApi = null;
-    loadError = error instanceof Error ? error.message : String(error);
+    x11Error = error instanceof Error ? error.message : String(error);
   }
+
+  let wayland: ForegroundProvider | null = null;
+  if (isWaylandSession()) {
+    wayland = createWaylandProvider();
+    if (!wayland) {
+      console.warn('[linux] No Wayland window provider is available; falling back to X11/XWayland');
+    }
+  }
+
+  provider = wayland ?? x11;
+  loadError = provider ? null : (x11Error ?? 'no-window-provider');
+  if (provider) console.log(`[linux] active-window provider: ${provider.name}`);
 }
 
 export function getForegroundInfo(): ForegroundWindowInfo | null {
-  if (!nativeApi) return null;
+  if (!provider) return null;
   try {
-    return nativeApi.getForegroundInfo();
+    return provider.getForegroundInfo();
   } catch {
     return null;
   }

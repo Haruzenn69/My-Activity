@@ -76,6 +76,23 @@ const FRIENDLY_NAMES: Record<string, string> = {
   'powerpnt.exe': 'Microsoft PowerPoint',
   'outlook.exe': 'Microsoft Outlook',
   'ms-teams.exe': 'Microsoft Teams',
+  'org.gnome.nautilus': 'Files',
+  'org.gnome.terminal': 'Terminal',
+  'terminal': 'Terminal',
+  'org.gnome.texteditor': 'Text Editor',
+  'org.gnome.text-editor': 'Text Editor',
+  'org.gnome.gedit': 'Text Editor',
+  'org.gnome.console': 'Console',
+  'com.google.chrome': 'Google Chrome',
+  'org.mozilla.firefox': 'Mozilla Firefox',
+  'org.mozilla.thunderbird': 'Thunderbird',
+  'org.telegram.desktop': 'Telegram',
+  'com.spotify.client': 'Spotify',
+  'com.discordapp.discord': 'Discord',
+  'com.valvesoftware.steam': 'Steam',
+  'org.kde.dolphin': 'Dolphin',
+  'org.kde.kate': 'Kate',
+  'org.kde.konsole': 'Konsole',
 };
 
 function friendlyAppName(appPath: string): string {
@@ -83,6 +100,18 @@ function friendlyAppName(appPath: string): string {
   const lower = base.toLowerCase();
   if (FRIENDLY_NAMES[lower]) return FRIENDLY_NAMES[lower];
   return base.replace(/\.exe$/i, '') || base;
+}
+
+function friendlyAppId(rawId: string): string {
+  const id = rawId.trim();
+  if (!id) return '';
+  const lower = id.toLowerCase();
+  if (FRIENDLY_NAMES[lower]) return FRIENDLY_NAMES[lower];
+  const withoutDesktop = lower.replace(/\.desktop$/, '');
+  if (FRIENDLY_NAMES[withoutDesktop]) return FRIENDLY_NAMES[withoutDesktop];
+  const last = withoutDesktop.split('.').pop() ?? withoutDesktop;
+  if (FRIENDLY_NAMES[last]) return FRIENDLY_NAMES[last];
+  return last || id;
 }
 
 export class Tracker {
@@ -164,14 +193,25 @@ export class Tracker {
     }
 
     const appPath = info.appPath || '';
+    const appId = (info.appId || '').trim();
     const exe = appPath ? path.basename(appPath).toLowerCase() : '';
     if (exe && SKIPPED_EXES.has(exe)) {
       this.endCurrent(now);
       return;
     }
 
-    const appKey = appPath ? appPath.toLowerCase() : `pid:${info.pid}`;
-    const appName = appPath ? friendlyAppName(appPath) : `PID ${info.pid}`;
+    let appKey: string;
+    let appName: string;
+    if (appPath) {
+      appKey = appPath.toLowerCase();
+      appName = friendlyAppName(appPath);
+    } else if (appId) {
+      appKey = `app:${appId.toLowerCase()}`;
+      appName = friendlyAppId(appId);
+    } else {
+      appKey = `pid:${info.pid}`;
+      appName = `PID ${info.pid}`;
+    }
     const title = (info.title || '').trim();
 
     if (this.current && this.current.appKey === appKey) {
