@@ -12,7 +12,7 @@ import {
 } from './settings';
 import { addLocalDays, formatDay, startOfLocalDay } from './time';
 import { Tracker } from './tracker';
-import { getForegroundInfo, getWin32LoadError, initWin32 } from './win32';
+import { getForegroundInfo, getForegroundLoadError, initForeground } from './foreground';
 
 const APP_USER_MODEL_ID = 'com.myactivity.app';
 
@@ -63,6 +63,55 @@ function migrateLegacyDataDir(dataDir: string): void {
 function currentLanguage(): UiLanguage {
   const language = db ? readSettings(db).language : 'auto';
   return resolveLanguage(language, app.getLocale());
+}
+
+function linuxAutostartPath(): string {
+  const configHome = process.env.XDG_CONFIG_HOME || path.join(app.getPath('home'), '.config');
+  return path.join(configHome, 'autostart', 'my-activity.desktop');
+}
+
+function linuxAutostartExec(): string {
+  const exe = process.env.APPIMAGE || process.execPath;
+  return `"${exe.replace(/["\\`$]/g, (char) => `\\${char}`)}" --autostart`;
+}
+
+function getAutostart(): { supported: boolean; enabled: boolean } {
+  if (!app.isPackaged) return { supported: false, enabled: false };
+  if (process.platform === 'linux') {
+    return { supported: true, enabled: fs.existsSync(linuxAutostartPath()) };
+  }
+  return {
+    supported: true,
+    enabled: app.getLoginItemSettings({ path: process.execPath, args: ['--autostart'] }).openAtLogin,
+  };
+}
+
+function setAutostart(enabled: boolean): void {
+  if (process.platform === 'linux') {
+    const file = linuxAutostartPath();
+    if (enabled) {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      const content = [
+        '[Desktop Entry]',
+        'Type=Application',
+        'Name=My Activity',
+        'Comment=Screen time tracker',
+        `Exec=${linuxAutostartExec()}`,
+        'Terminal=false',
+        'X-GNOME-Autostart-enabled=true',
+        '',
+      ].join('\n');
+      fs.writeFileSync(file, content, 'utf8');
+    } else {
+      fs.rmSync(file, { force: true });
+    }
+    return;
+  }
+  app.setLoginItemSettings({
+    openAtLogin: enabled,
+    path: process.execPath,
+    args: ['--autostart'],
+  });
 }
 
 function togglePause(): void {
@@ -168,9 +217,9 @@ async function bootstrap(): Promise<void> {
   if (process.platform === 'win32') app.setAppUserModelId(APP_USER_MODEL_ID);
   Menu.setApplicationMenu(null);
 
-  initWin32();
-  const win32Error = getWin32LoadError();
-  if (win32Error) console.error('[win32]', win32Error);
+  initForeground();
+  const foregroundError = getForegroundLoadError();
+  if (foregroundError) console.error('[foreground]', foregroundError);
 
   const dataDir = app.getPath('userData');
   migrateLegacyDataDir(dataDir);
@@ -210,19 +259,8 @@ async function bootstrap(): Promise<void> {
     version: app.getVersion(),
     db: activityDb,
     tracker: activityTracker,
-    getAutostart: () => ({
-      supported: app.isPackaged,
-      enabled: app.isPackaged
-        ? app.getLoginItemSettings({ path: process.execPath, args: ['--autostart'] }).openAtLogin
-        : false,
-    }),
-    setAutostart: (enabled) => {
-      app.setLoginItemSettings({
-        openAtLogin: enabled,
-        path: process.execPath,
-        args: ['--autostart'],
-      });
-    },
+    getAutostart,
+    setAutostart,
     openDataFolder: () => shell.openPath(dataDir),
     onSettingsChanged: () => updateTrayMenu(),
   });

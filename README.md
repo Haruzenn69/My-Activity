@@ -1,6 +1,6 @@
 # My Activity
 
-Pencatat waktu layar lokal untuk Windows. My Activity berjalan di latar belakang, mencatat aplikasi yang sedang aktif, lalu menampilkan riwayat dan batas waktu harian lewat dasbor di peramban.
+Pencatat waktu layar lokal untuk Windows dan Linux. My Activity berjalan di latar belakang, mencatat aplikasi yang sedang aktif, lalu menampilkan riwayat dan batas waktu harian lewat dasbor di peramban.
 
 Semua data disimpan di komputer sendiri. Tidak ada akun, cloud, telemetri, atau koneksi internet.
 
@@ -14,10 +14,24 @@ Semua data disimpan di komputer sendiri. Tidak ada akun, cloud, telemetri, atau 
 
 ## Kebutuhan
 
-- Windows 10 atau Windows 11, 64-bit.
+- Windows 10 atau Windows 11, 64-bit, atau Linux x86_64 dengan sesi X11.
 - Untuk pengembangan: Node.js 24 atau lebih baru dan npm.
 
-## Instalasi
+## Instalasi di Linux
+
+1. Unduh `My-Activity-1.0.1-x86_64.AppImage`.
+2. Jadikan dapat dieksekusi: `chmod +x My-Activity-1.0.1-x86_64.AppImage`.
+3. Jalankan berkas itu. Bila FUSE tidak tersedia, pakai `--appimage-extract-and-run`.
+
+Catatan:
+
+- Di Linux, My Activity memakai `libX11` untuk membaca jendela aktif. Di sesi Wayland, hanya jendela XWayland yang dapat dilacak; jendela Wayland asli tidak terbaca.
+- Mulai otomatis di Linux ditulis ke `~/.config/autostart/my-activity.desktop`.
+- Folder data ada di `~/.config/My Activity`.
+
+Untuk membuat AppImage dari kode sumber, jalankan `npm run dist:linux`. Hasilnya ada di `release/`.
+
+## Instalasi di Windows
 
 1. Jalankan `release\My-Activity-Setup-1.0.1.exe`.
 2. Pilih folder instalasi bila perlu, lalu ikuti langkah pemasang.
@@ -78,14 +92,15 @@ Versi di `package.json` harus sama dengan nama tag, jika tidak job berhenti sebe
 
 ## Cara kerja singkat
 
-- Proses utama Electron mengambil jendela aktif dan proses pemiliknya lewat Windows API (Koffi), dengan sampel setiap detik.
+- Proses utama Electron mengambil jendela aktif dan proses pemiliknya lewat Windows API di Windows atau X11 di Linux (keduanya lewat Koffi), dengan sampel setiap detik.
 - Sesi dipisah saat aplikasi, jendela, atau judul berubah. Saat tidak ada aktivitas atau waktu idle melewati ambang, sesi ditutup.
 - Dasbor adalah halaman React dengan Material 3 Expressive yang dibuka di peramban dan dilayani oleh proses utama Electron.
 - Notifikasi batas diperiksa setiap 15 detik dan dicatat agar tidak dikirim berulang untuk aplikasi dan hari yang sama.
 
 ## Batasan
 
-- Hanya untuk Windows 64-bit.
+- Hanya untuk Windows 64-bit dan Linux x86_64 (X11).
+- Di Linux dengan Wayland, pelacakan jendela aktif dan waktu idle terbatas.
 - Pemblokiran aplikasi tidak disediakan. Batas waktu hanya memicu notifikasi.
 - Notifikasi mengikuti pengaturan fokus dan notifikasi Windows. Bila notifikasi dimatikan, pengingat tidak akan terlihat.
 - Mulai otomatis saat masuk Windows hanya tersedia pada aplikasi hasil pemasangan, bukan saat dijalankan dari kode sumber.
@@ -97,7 +112,9 @@ Versi di `package.json` harus sama dengan nama tag, jika tidak job berhenti sebe
 | Lokasi | Isi |
 | --- | --- |
 | `electron/main.ts` | Siklus hidup aplikasi, baki sistem, jendela dasbor, dan pengaturan mulai otomatis |
-| `electron/win32.ts` | Deteksi jendela aktif, proses, dan waktu idle lewat Windows API |
+| `electron/win32.ts` | Deteksi jendela aktif dan proses lewat Windows API |
+| `electron/linux.ts` | Deteksi jendela aktif dan proses lewat X11 (`libX11`) |
+| `electron/foreground.ts` | Pemilih deteksi jendela aktif sesuai sistem operasi |
 | `electron/tracker.ts` | Pencatatan sesi pemakaian |
 | `electron/db.ts` | Skema dan operasi SQLite |
 | `electron/server.ts` | Server HTTP lokal dan endpoint API |

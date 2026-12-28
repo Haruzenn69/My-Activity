@@ -1,7 +1,7 @@
 import path from 'node:path';
 import type { ActivityDb } from './db';
 import type { AppSettings } from './settings';
-import type { ForegroundWindowInfo } from './win32';
+import type { ForegroundWindowInfo } from './foreground';
 
 export interface CurrentSession {
   id: number;
@@ -26,20 +26,51 @@ const SKIPPED_EXES = new Set(['lockapp.exe', 'logonui.exe']);
 const FRIENDLY_NAMES: Record<string, string> = {
   'code.exe': 'Visual Studio Code',
   'code - insiders.exe': 'Visual Studio Code Insiders',
+  'code': 'Visual Studio Code',
+  'code-insiders': 'Visual Studio Code Insiders',
+  'codium': 'VSCodium',
   'msedge.exe': 'Microsoft Edge',
   'chrome.exe': 'Google Chrome',
+  'chrome': 'Google Chrome',
+  'google-chrome': 'Google Chrome',
+  'google-chrome-stable': 'Google Chrome',
+  'chromium': 'Chromium',
+  'chromium-browser': 'Chromium',
   'firefox.exe': 'Mozilla Firefox',
+  'firefox': 'Mozilla Firefox',
+  'firefox-esr': 'Mozilla Firefox',
   'explorer.exe': 'File Explorer',
+  'nautilus': 'Files',
+  'dolphin': 'Dolphin',
+  'thunar': 'Thunar',
   'notepad.exe': 'Notepad',
+  'gedit': 'Text Editor',
+  'gnome-text-editor': 'Text Editor',
+  'kate': 'Kate',
   'windowsterminal.exe': 'Windows Terminal',
+  'gnome-terminal-server': 'Terminal',
+  'gnome-terminal': 'Terminal',
+  'konsole': 'Konsole',
+  'xterm': 'XTerm',
+  'kitty': 'Kitty',
+  'alacritty': 'Alacritty',
   'powershell.exe': 'Windows PowerShell',
   'pwsh.exe': 'PowerShell',
+  'pwsh': 'PowerShell',
   'cmd.exe': 'Command Prompt',
   'spotify.exe': 'Spotify',
+  'spotify': 'Spotify',
   'whatsapp.exe': 'WhatsApp',
   'telegram.exe': 'Telegram',
+  'telegram-desktop': 'Telegram',
   'discord.exe': 'Discord',
+  'discord': 'Discord',
   'steam.exe': 'Steam',
+  'steam': 'Steam',
+  'vlc': 'VLC',
+  'mpv': 'mpv',
+  'libreoffice': 'LibreOffice',
+  'soffice.bin': 'LibreOffice',
   'winword.exe': 'Microsoft Word',
   'excel.exe': 'Microsoft Excel',
   'powerpnt.exe': 'Microsoft PowerPoint',
@@ -48,7 +79,7 @@ const FRIENDLY_NAMES: Record<string, string> = {
 };
 
 function friendlyAppName(appPath: string): string {
-  const base = path.win32.basename(appPath);
+  const base = path.basename(appPath);
   const lower = base.toLowerCase();
   if (FRIENDLY_NAMES[lower]) return FRIENDLY_NAMES[lower];
   return base.replace(/\.exe$/i, '') || base;
@@ -133,7 +164,7 @@ export class Tracker {
     }
 
     const appPath = info.appPath || '';
-    const exe = appPath ? path.win32.basename(appPath).toLowerCase() : '';
+    const exe = appPath ? path.basename(appPath).toLowerCase() : '';
     if (exe && SKIPPED_EXES.has(exe)) {
       this.endCurrent(now);
       return;
